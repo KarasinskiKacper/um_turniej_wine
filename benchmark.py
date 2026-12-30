@@ -1,0 +1,43 @@
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.datasets import load_wine
+from sklearn.model_selection import train_test_split
+
+# Protocol constants
+TEST_SIZE = 0.2
+SPLIT_SEED = 42
+
+RESULTS_DIR = Path("results")
+
+def load_data():
+    data = load_wine(as_frame=True)
+    X = data.data
+    y = data.target.to_numpy()
+    sample_id = np.arange(len(y))  # row index in load_wine, used to identify samples in all output files
+    return X, y, sample_id
+
+
+def save_splits(y, id_test, out_dir):
+    split = np.where(np.isin(np.arange(len(y)), id_test), "test", "dev")
+    df = pd.DataFrame({"sample_id": np.arange(len(y)), "y": y, "split": split})
+    out_dir.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out_dir / "splits.csv", index=False)
+    return df
+
+
+def main():
+    X, y, sample_id = load_data()
+    X_dev, X_test, y_dev, y_test, id_dev, id_test = train_test_split(
+        X, y, sample_id, test_size=TEST_SIZE, stratify=y, random_state=SPLIT_SEED
+    )
+    save_splits(y, id_test, RESULTS_DIR)
+
+    print(f"Cały zbiór: {X.shape[0]} próbek, {X.shape[1]} cech, klasy {np.bincount(y).tolist()}")
+    print(f"Development: {len(y_dev)} próbek, klasy {np.bincount(y_dev).tolist()}")
+    print(f"Test:        {len(y_test)} próbek, klasy {np.bincount(y_test).tolist()}")
+
+
+if __name__ == "__main__":
+    main()
