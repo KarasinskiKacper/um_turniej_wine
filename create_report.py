@@ -43,10 +43,11 @@ def save_feature_stats_tables(data_stats, out_dir):
     stats = data_stats[(data_stats["scope"] == "dev") & ~data_stats["item"].str.startswith("class_")]
     # pivot sorts features alphabetically - restore the load_wine column order
     table = stats.pivot(index="item", columns="statistic", values="value").reindex(stats["item"].unique())
-    table.index.name = "feature"
+    table = table.rename_axis(index="feature", columns=None).reset_index()
 
-    table[["mean", "std", "min", "max"]].round(2).to_csv(out_dir / "descriptive_stats.csv")
-    table[["q1", "median", "q3"]].round(2).to_csv(out_dir / "quartiles.csv")
+    table = table.round(2)
+    table[["feature", "mean", "std", "min", "max"]].to_csv(out_dir / "descriptive_stats.csv", index=False)
+    table[["feature", "q1", "median", "q3"]].to_csv(out_dir / "quartiles.csv", index=False)
 
 
 def plot_class_distribution(data_stats, out_dir):
@@ -116,7 +117,7 @@ def save_correlation_pairs(corr, out_dir):
     pairs = corr.where(upper_triangle).stack().reset_index()
     pairs.columns = ["feature_1", "feature_2", "r"]
     pairs = pairs.loc[pairs["r"].abs().sort_values(ascending=False).index]
-    pairs.round(3).to_csv(out_dir / "correlation_pairs.csv", index=False)
+    pairs.round(2).to_csv(out_dir / "correlation_pairs.csv", index=False)
 
 
 def save_pca_outputs(X_dev, y_dev, figures_dir, tables_dir):
@@ -138,9 +139,9 @@ def save_pca_outputs(X_dev, y_dev, figures_dir, tables_dir):
 
     pd.DataFrame({
         "component": [f"PC{i + 1}" for i in range(len(ratio))],
-        "explained_variance_ratio": ratio,
-        "cumulative": ratio.cumsum(),
-    }).round(4).to_csv(tables_dir / "pca_explained_variance.csv", index=False)
+        "explained_variance_pct": 100 * ratio,
+        "cumulative_pct": 100 * ratio.cumsum(),
+    }).round(1).to_csv(tables_dir / "pca_explained_variance.csv", index=False)
 
 
 def main():
