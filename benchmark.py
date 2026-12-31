@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
+from scipy.stats import binomtest
 from sklearn.base import clone
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.datasets import load_wine
@@ -548,11 +549,49 @@ def run_final_tuning(configs, X_dev, y_dev, n_jobs, out_dir):
     return models, final_params
 
 
+def evaluate_on_test(models, ranking, X_test, y_test, id_test, out_dir):
+    """The single final evaluation: only the frozen finalists, in CV rank order."""
+    rows, predictions = [], []
+    for finalist in ranking[ranking["test_role"] != ""].itertuples():
+        start = time.perf_counter()
+        y_pred = models[finalist.config].predict(X_test)
+        predict_time = time.perf_counter() - start
+
+        n_correct = int((y_pred == y_test).sum())
+        wilson = binomtest(n_correct, len(y_test)).proportion_ci(confidence_level=0.95, method="wilson")
+        rows.append({
+            "rank": finalist.rank,
+            "config": finalist.config,
+            "test_role": finalist.test_role,
+            "n_test": len(y_test),
+            "n_errors": len(y_test) - n_correct,
+            **compute_metrics(y_test, y_pred),
+            "accuracy_ci_low": wilson.low,
+            "accuracy_ci_high": wilson.high,
+            "predict_time": predict_time,
+        })
+        predictions.append(pd.DataFrame({
+            "config": finalist.config,
+            "split": "test",
+            "repeat": "",
+            "fold": "",
+            "sample_id": id_test,
+            "y_true": y_test,
+            "y_pred": y_pred,
+        }))
+
+    test_results = pd.DataFrame(rows)
+    test_results.to_csv(out_dir / "test_results.csv", index=False)
+    # Appended below the OOF rows written by run_outer_cv (same columns), so those rows stay unchanged
+    pd.concat(predictions).to_csv(out_dir / "predictions.csv", mode="a", header=False, index=False)
+    return test_results
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Wine classifier tournament (nested CV)")
     parser.add_argument("--jobs", type=int, default=1, help="parallel worker processes")
     parser.add_argument("--out", type=Path, default=RESULTS_DIR, help="output directory")
-    parser.add_argument("--smoke", action="store_true", help="quick installation check: only 2 outer splits")
+    parser.add_argument("--smoke", action="store_true", help="quick installation check: only 2 outer splits, real test set not used")
     return parser.parse_args()
 
 
@@ -615,6 +654,26 @@ def main():
     print("Finaliści na test (kolejność rankingu CV):")
     for r in finalists.itertuples():
         print(f"  {r.rank:2d}. {r.config:<32} [{r.test_role}]")
+
+    # The ranking is already saved, so nothing below can change the choice of finalists
+    if args.smoke:
+        # The first outer split of dev plays the role of dev/test, so a smoke run never touches the real test set
+        train_idx, val_idx = outer_splits[0]
+        X_final, y_final = X_dev.iloc[train_idx], y_dev[train_idx]
+        X_eval, y_eval, id_eval = X_dev.iloc[val_idx], y_dev[val_idx], id_dev[val_idx]
+    else:
+        X_final, y_final = X_dev, y_dev
+        X_eval, y_eval, id_eval = X_test, y_test, id_test
+
+    models, final_params = run_final_tuning(configs, X_final, y_final, args.jobs, args.out)
+    print(f"[OK] final_params.csv ({len(final_params)} konfiguracji, strojenie na {len(y_final)} próbkach)")
+
+    test_results = evaluate_on_test(models, ranking, X_eval, y_eval, id_eval, args.out)
+    print("[OK] test_results.csv, predykcje dopisane do predictions.csv")
+    print(f"{'Pseudo-test (smoke)' if args.smoke else 'Test'}, {len(y_eval)} próbek (kolejność rankingu CV):")
+    for r in test_results.itertuples():
+        print(f"  {r.rank:2d}. {r.config:<32} F1 {100 * r.f1_macro:5.1f}%, acc {100 * r.accuracy:5.1f}% "
+              f"[{100 * r.accuracy_ci_low:.1f}; {100 * r.accuracy_ci_high:.1f}], błędy {r.n_errors}")
 
 
 if __name__ == "__main__":
