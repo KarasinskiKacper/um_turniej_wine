@@ -60,6 +60,10 @@ OUTER_CV_SEED = 2026
 INNER_FOLDS = 3
 RANDOM_STATE = 42
 
+# Test finalists, chosen before the test: top N of the CV ranking + reference models (simple model, baseline)
+N_TOP_FINALISTS = 5
+REFERENCE_FINALISTS = ["LogisticRegression", "DummyClassifier"]
+
 EXCLUDED = {
     "ClassifierChain": "Zadanie wieloetykietowe; Wine ma jedną etykietę.",
     "MultiOutputClassifier": "Wiele zmiennych docelowych; Wine ma jedną.",
@@ -498,6 +502,13 @@ def make_ranking(folds):
         ["f1_macro_mean", "accuracy_mean", "config"], ascending=[False, False, True], ignore_index=True
     )
     ranking.insert(0, "rank", np.arange(1, len(ranking) + 1))
+
+    # Models that will be evaluated on the test set (in this rank order); frozen together with this file
+    role = pd.Series("", index=ranking.index)
+    role[ranking["config"].isin(REFERENCE_FINALISTS)] = "reference"
+    role[ranking["rank"] <= N_TOP_FINALISTS] = "top"
+    role[ranking["rank"] == 1] = "winner"
+    ranking.insert(2, "test_role", role)
     return ranking
 
 
@@ -564,6 +575,10 @@ def main():
     for r in ranking.head(10).itertuples():
         print(f"  {r.rank:2d}. {r.config:<32} F1 {100 * r.f1_macro_mean:5.1f} ± {r.f1_macro_sd_pp:4.1f} pp, "
               f"acc {100 * r.accuracy_mean:5.1f}%")
+    finalists = ranking[ranking["test_role"] != ""]
+    print("Finaliści na test (kolejność rankingu CV):")
+    for r in finalists.itertuples():
+        print(f"  {r.rank:2d}. {r.config:<32} [{r.test_role}]")
 
 
 if __name__ == "__main__":
