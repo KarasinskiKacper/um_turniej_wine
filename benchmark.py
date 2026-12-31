@@ -536,6 +536,18 @@ def tune_final(config, X_dev, y_dev):
     return search.best_estimator_, row, list(dict.fromkeys(messages))
 
 
+def run_final_tuning(configs, X_dev, y_dev, n_jobs, out_dir):
+    results = Parallel(n_jobs=n_jobs)(delayed(tune_final)(config, X_dev, y_dev) for config in configs)
+    models = {row["config"]: model for model, row, _ in results}
+    messages = [msg for _, _, config_messages in results for msg in config_messages]
+
+    final_params = pd.DataFrame([row for _, row, _ in results])
+    final_params.to_csv(out_dir / "final_params.csv", index=False)
+    with open(out_dir / "warnings.txt", "a") as file:  # run_outer_cv has already created this file
+        file.writelines(msg + "\n" for msg in messages)
+    return models, final_params
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Wine classifier tournament (nested CV)")
     parser.add_argument("--jobs", type=int, default=1, help="parallel worker processes")
