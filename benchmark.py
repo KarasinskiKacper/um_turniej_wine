@@ -58,6 +58,7 @@ OUTER_FOLDS = 5
 OUTER_REPEATS = 2
 OUTER_CV_SEED = 2026
 INNER_FOLDS = 3
+FINAL_FOLDS = 5
 RANDOM_STATE = 42
 
 # Test finalists, chosen before the test: top N of the CV ranking + reference models (simple model, baseline)
@@ -510,6 +511,29 @@ def make_ranking(folds):
     role[ranking["rank"] == 1] = "winner"
     ranking.insert(2, "test_role", role)
     return ranking
+
+
+def tune_final(config, X_dev, y_dev):
+    """Final tuning of one config on the whole development set; test data is never passed here."""
+    cv = StratifiedKFold(n_splits=FINAL_FOLDS, shuffle=True, random_state=RANDOM_STATE)
+    search = GridSearchCV(clone(config.base), config.grid, scoring="f1_macro", cv=cv, n_jobs=1)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        start = time.perf_counter()
+        search.fit(X_dev, y_dev)  # all candidates x 5 folds, then refit of the best on all 142 samples
+        tune_time = time.perf_counter() - start
+
+    row = {
+        "config": config.name,
+        "n_candidates": config.n_candidates,
+        "best_params": json.dumps(search.best_params_, default=str),
+        "tuning_f1_macro": search.best_score_,
+        "tune_time": tune_time,
+        "refit_time": search.refit_time_,
+    }
+    messages = [f"{config.name} [final] {w.category.__name__}: {w.message}" for w in caught]
+    return search.best_estimator_, row, list(dict.fromkeys(messages))
 
 
 def parse_args():

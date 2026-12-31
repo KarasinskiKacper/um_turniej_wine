@@ -144,6 +144,16 @@ def save_pca_outputs(X_dev, y_dev, figures_dir, tables_dir):
     }).round(1).to_csv(tables_dir / "pca_explained_variance.csv", index=False)
 
 
+def save_registry_tables(results_dir, out_dir):
+    registry = pd.read_csv(results_dir / "registry.csv", keep_default_na=False)
+    registry["status"] = registry["status"].map({"tested": "przetestowana", "excluded": "poza rankingiem"})
+    registry.to_csv(out_dir / "registry.csv", index=False)
+
+    configs = pd.read_csv(results_dir / "configs.csv", keep_default_na=False)
+    total = pd.DataFrame([{"name": "Razem", "n_candidates": configs["n_candidates"].sum()}])
+    pd.concat([configs, total], ignore_index=True).to_csv(out_dir / "configs.csv", index=False)
+
+
 def main():
     TABLES_DIR.mkdir(exist_ok=True)
     FIGURES_DIR.mkdir(exist_ok=True)
@@ -161,6 +171,8 @@ def main():
     save_correlation_pairs(corr, TABLES_DIR)
 
     save_pca_outputs(X_dev, y_dev, FIGURES_DIR, TABLES_DIR)
+
+    save_registry_tables(RESULTS_DIR, TABLES_DIR)
 
 
 if __name__ == "__main__":
