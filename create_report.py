@@ -154,6 +154,79 @@ def save_registry_tables(results_dir, out_dir):
     pd.concat([configs, total], ignore_index=True).to_csv(out_dir / "configs.csv", index=False)
 
 
+def save_result_tables(ranking, test_results, out_dir):
+    # One decimal place: smaller differences are far below the fold-to-fold SD (full precision is in results/)
+    metrics = ["accuracy", "precision_macro", "recall_macro", "f1_macro"]
+    cv = 100 * ranking[[f"{m}_mean" for m in metrics]]
+    cv.insert(0, "config", ranking["config"])
+    cv["f1_macro_sd_pp"] = ranking["f1_macro_sd_pp"]
+    cv.round(1).to_csv(out_dir / "cv_results.csv", index=False)
+
+    ci_low, ci_high = 100 * test_results["accuracy_ci_low"], 100 * test_results["accuracy_ci_high"]
+    pd.DataFrame({
+        "config": test_results["config"],
+        "cv_rank": test_results["rank"],
+        "accuracy": 100 * test_results["accuracy"],
+        "accuracy_ci95": [f"{low:.1f}–{high:.1f}" for low, high in zip(ci_low, ci_high)],
+        "f1_macro": 100 * test_results["f1_macro"],
+        "n_errors": test_results["n_errors"],
+    }).round(1).to_csv(out_dir / "test_results.csv", index=False)
+
+
+def plot_cv_ranking(ranking, out_dir):
+    mean, sd = 100 * ranking["f1_macro_mean"], ranking["f1_macro_sd_pp"]
+    x_min = 78
+    visible = mean > x_min  # DummyClassifier is far off the scale - annotated instead of squashing the other models
+    finalist = ranking["test_role"].notna()
+
+    fig, ax = plt.subplots(figsize=(7, 8.5))
+    for rows, color, label in [(visible & finalist, "tab:blue", "wybrany do oceny na teście"),
+                               (visible & ~finalist, "gray", "pozostałe konfiguracje")]:
+        ax.errorbar(mean[rows], ranking["rank"][rows], xerr=sd[rows], fmt="o", color=color, markersize=5,
+                    elinewidth=1.2, capsize=2, label=label)
+    threshold = mean[0] - sd[0]
+    ax.axvline(threshold, color="black", linestyle="--", linewidth=1,
+               label=f"zwycięzca − 1 SD ({threshold:.1f}%)")
+    for r in ranking[~visible].itertuples():
+        ax.annotate(f"poza skalą: {100 * r.f1_macro_mean:.1f} ± {r.f1_macro_sd_pp:.1f}", xy=(x_min, r.rank),
+                    xytext=(x_min + 1.5, r.rank), va="center", fontsize=8, color="tab:blue",
+                    arrowprops={"arrowstyle": "->", "color": "tab:blue"})
+
+    ax.set_xlim(x_min, 101.5)
+    ax.set_ylim(len(ranking) + 0.7, 0.3)  # rank 1 at the top
+    ax.set_yticks(ranking["rank"], [f"{r.rank}. {r.config}" for r in ranking.itertuples()], fontsize=8)
+    ax.yaxis.grid(False)
+    ax.set_xlabel("F1 macro w zewnętrznej CV [%], średnia z 10 foldów ± 1 SD")
+    ax.set_ylabel("Miejsce w rankingu CV i konfiguracja")
+    ax.legend(loc="upper left")
+    fig.savefig(out_dir / "cv_ranking.png")
+    plt.close(fig)
+
+
+def plot_test_results(test_results, out_dir):
+    y_pos = np.arange(len(test_results))  # rows are already in the frozen CV rank order
+    height = 0.38
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+    accuracy, f1 = 100 * test_results["accuracy"], 100 * test_results["f1_macro"]
+    bars = ax.barh(y_pos - height / 2, accuracy, height, color="#1b6e7a", label="accuracy")
+    ax.bar_label(bars, [f"{v:.1f} (błędy: {n})" for v, n in zip(accuracy, test_results["n_errors"])],
+                 padding=3, fontsize=9)
+    bars = ax.barh(y_pos + height / 2, f1, height, color="#8cc5cc", label="F1 macro")
+    ax.bar_label(bars, fmt="%.1f", padding=3, fontsize=9)
+
+    ax.set_xlim(0, 125)  # room for the labels
+    ax.set_xticks(range(0, 101, 20))
+    ax.set_yticks(y_pos, [f"{r.rank}. {r.config}" for r in test_results.itertuples()])
+    ax.invert_yaxis()
+    ax.yaxis.grid(False)
+    ax.set_xlabel(f"Wynik na teście [%], n = {test_results['n_test'].iloc[0]}")
+    ax.set_ylabel("Miejsce w rankingu CV i model")
+    ax.legend(loc="lower right")
+    fig.savefig(out_dir / "test_results.png")
+    plt.close(fig)
+
+
 def main():
     TABLES_DIR.mkdir(exist_ok=True)
     FIGURES_DIR.mkdir(exist_ok=True)
@@ -173,6 +246,12 @@ def main():
     save_pca_outputs(X_dev, y_dev, FIGURES_DIR, TABLES_DIR)
 
     save_registry_tables(RESULTS_DIR, TABLES_DIR)
+
+    ranking = pd.read_csv(RESULTS_DIR / "ranking.csv")
+    test_results = pd.read_csv(RESULTS_DIR / "test_results.csv")
+    save_result_tables(ranking, test_results, TABLES_DIR)
+    plot_cv_ranking(ranking, FIGURES_DIR)
+    plot_test_results(test_results, FIGURES_DIR)
 
 
 if __name__ == "__main__":
