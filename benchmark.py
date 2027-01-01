@@ -514,6 +514,41 @@ def make_ranking(folds):
     return ranking
 
 
+def run_scaling_experiment(X_dev, y_dev, outer_splits, out_dir):
+    """Fixed models with and without StandardScaler on the same outer splits; no tuning."""
+    n_features = X_dev.shape[1]
+    models = {
+        "KNN (k=5)": KNeighborsClassifier(n_neighbors=5),
+        "SVC RBF (C=1, gamma='scale')": SVC(kernel="rbf", C=1, gamma="scale"),
+        f"SVC RBF (C=1, gamma=1/{n_features})": SVC(kernel="rbf", C=1, gamma=1 / n_features),
+        "DecisionTree": DecisionTreeClassifier(random_state=RANDOM_STATE),
+    }
+    rows = []
+    for name, model in models.items():
+        for scaled in (False, True):
+            for split_no, (train_idx, val_idx) in enumerate(outer_splits):
+                repeat, fold = divmod(split_no, OUTER_FOLDS)
+                X_train, y_train = X_dev.iloc[train_idx], y_dev[train_idx]
+                pipeline = pipe(clone(model), StandardScaler() if scaled else None)
+                pipeline.fit(X_train, y_train)
+                y_pred = pipeline.predict(X_dev.iloc[val_idx])
+
+                X_model = pipeline["prep"].transform(X_train) if scaled else X_train.to_numpy()
+                rows.append({
+                    "model": name,
+                    "scaled": scaled,
+                    "repeat": repeat + 1,
+                    "fold": fold,
+                    "f1_macro": f1_score(y_dev[val_idx], y_pred, average="macro", zero_division=0),
+                    "accuracy": accuracy_score(y_dev[val_idx], y_pred),
+                    "x_variance": X_model.var(),
+                    "gamma_scale": 1 / (n_features * X_model.var()),  # definition of gamma='scale'
+                })
+    scaling = pd.DataFrame(rows)
+    scaling.to_csv(out_dir / "scaling.csv", index=False)
+    return scaling
+
+
 def tune_final(config, X_dev, y_dev):
     """Final tuning of one config on the whole development set; test data is never passed here."""
     cv = StratifiedKFold(n_splits=FINAL_FOLDS, shuffle=True, random_state=RANDOM_STATE)
@@ -543,10 +578,32 @@ def run_final_tuning(configs, X_dev, y_dev, n_jobs, out_dir):
     messages = [msg for _, _, config_messages in results for msg in config_messages]
 
     final_params = pd.DataFrame([row for _, row, _ in results])
-    final_params.to_csv(out_dir / "final_params.csv", index=False)
     with open(out_dir / "warnings.txt", "a") as file:  # run_outer_cv has already created this file
         file.writelines(msg + "\n" for msg in messages)
     return models, final_params
+
+
+def measure_costs(models, X_dev, y_dev, n_repeats=5):
+    """Median fit and predict time, one model at a time; times from parallel runs are inflated by the busy CPU."""
+    rows = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # the same fits are already recorded in warnings.txt
+        for name, model in models.items():
+            fit_times, predict_times = [], []
+            for _ in range(n_repeats):
+                fresh = clone(model)  # the models used on the test set stay untouched
+                start = time.perf_counter()
+                fresh.fit(X_dev, y_dev)
+                fitted = time.perf_counter()
+                fresh.predict(X_dev)
+                fit_times.append(fitted - start)
+                predict_times.append(time.perf_counter() - fitted)
+            rows.append({
+                "config": name,
+                "fit_ms": 1000 * np.median(fit_times),
+                "predict_ms": 1000 * np.median(predict_times),
+            })
+    return pd.DataFrame(rows)
 
 
 def evaluate_on_test(models, ranking, X_test, y_test, id_test, out_dir):
@@ -656,6 +713,12 @@ def main():
         print(f"  {r.rank:2d}. {r.config:<32} [{r.test_role}]")
 
     # The ranking is already saved, so nothing below can change the choice of finalists
+    scaling = run_scaling_experiment(X_dev, y_dev, splits_to_run, args.out)
+    print(f"[OK] scaling.csv ({len(scaling)} wierszy), średnie F1 bez -> ze skalowaniem:")
+    for name, rows in scaling.groupby("model", sort=False):
+        f1 = 100 * rows.groupby("scaled")["f1_macro"].mean()
+        print(f"  {name:<32} {f1[False]:5.1f}% -> {f1[True]:5.1f}%")
+
     if args.smoke:
         # The first outer split of dev plays the role of dev/test, so a smoke run never touches the real test set
         train_idx, val_idx = outer_splits[0]
@@ -666,6 +729,8 @@ def main():
         X_eval, y_eval, id_eval = X_test, y_test, id_test
 
     models, final_params = run_final_tuning(configs, X_final, y_final, args.jobs, args.out)
+    final_params = final_params.merge(measure_costs(models, X_final, y_final), on="config")
+    final_params.to_csv(args.out / "final_params.csv", index=False)
     print(f"[OK] final_params.csv ({len(final_params)} konfiguracji, strojenie na {len(y_final)} próbkach)")
 
     test_results = evaluate_on_test(models, ranking, X_eval, y_eval, id_eval, args.out)
