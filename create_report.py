@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
-from sklearn.metrics import confusion_matrix
+from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -335,6 +335,51 @@ def plot_confusion_matrix(predictions, out_path):
     plt.close(fig)
 
 
+def save_test_per_class_table(predictions, test_results, out_dir):
+    test = predictions[predictions["split"] == "test"]
+    y_true = test.drop_duplicates("sample_id").set_index("sample_id")["y_true"].sort_index()
+    y_pred = test.pivot(index="sample_id", columns="config", values="y_pred")  # also sorted by sample_id
+
+    # Finalists with identical predictions share rows - their metrics are identical too
+    groups = {}
+    for config in test_results["config"]:
+        groups.setdefault(tuple(y_pred[config]), []).append(config)
+
+    rows = []
+    for group_pred, configs in groups.items():
+        precision, recall, f1, n_samples = precision_recall_fscore_support(y_true, group_pred)
+        for c in range(len(n_samples)):
+            rows.append({"config": ", ".join(configs), "class": c, "precision": 100 * precision[c],
+                         "recall": 100 * recall[c], "f1": 100 * f1[c], "n_samples": n_samples[c]})
+    pd.DataFrame(rows).round(1).to_csv(out_dir / "test_per_class.csv", index=False)
+
+
+def save_error_tables(predictions, test_results, out_dir):
+    # DummyClassifier guesses at random, so its errors say nothing about the samples
+    predictions = predictions[predictions["config"] != "DummyClassifier"]
+    errors = predictions[predictions["y_true"] != predictions["y_pred"]]
+
+    def list_models(configs):
+        # OOF has two predictions per model and sample (one per repeat), so the number of errors is 1 or 2
+        counts = configs.value_counts()
+        return ", ".join(f"{c} ({counts[c]})" for c in test_results["config"] if c in counts)
+
+    finalist_errors = errors[errors["config"].isin(test_results["config"])]
+    table = finalist_errors.groupby(["split", "sample_id", "y_true", "y_pred"])["config"].agg(list_models)
+    table = table.rename("models").reset_index().sort_values("split", ascending=False, kind="stable")  # test first
+    table.to_csv(out_dir / "error_list.csv", index=False)
+
+    oof = predictions[predictions["split"] == "oof"]
+    oof_errors = errors[errors["split"] == "oof"].groupby("sample_id")
+    hard = pd.DataFrame({
+        "y_true": oof_errors["y_true"].first(),
+        "n_errors": oof_errors.size(),
+        "n_predictions": oof.groupby("sample_id").size(),
+        "n_models": oof_errors["config"].nunique(),
+    }).dropna()  # samples that were never misclassified
+    hard.astype(int).sort_values("n_errors", ascending=False, kind="stable").to_csv(out_dir / "hard_samples.csv")
+
+
 def main():
     TABLES_DIR.mkdir(exist_ok=True)
     FIGURES_DIR.mkdir(exist_ok=True)
@@ -377,6 +422,8 @@ def main():
     winner = predictions[predictions["config"] == ranking["config"].iloc[0]]
     plot_confusion_matrix(winner[winner["split"] == "oof"], FIGURES_DIR / "confusion_oof.png")
     plot_confusion_matrix(winner[winner["split"] == "test"], FIGURES_DIR / "confusion_test.png")
+    save_test_per_class_table(predictions, test_results, TABLES_DIR)
+    save_error_tables(predictions, test_results, TABLES_DIR)
 
 
 if __name__ == "__main__":
