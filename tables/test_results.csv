@@ -1,0 +1,8 @@
+config,cv_rank,accuracy,accuracy_ci95,f1_macro,n_errors
+GaussianProcessClassifier,1,100.0,90.4–100.0,100.0,0
+OneVsOneClassifier,2,100.0,90.4–100.0,100.0,0
+SGDClassifier,3,94.4,81.9–98.5,94.1,2
+Perceptron,4,100.0,90.4–100.0,100.0,0
+MLPClassifier,5,97.2,85.8–99.5,97.1,1
+LogisticRegression,15,97.2,85.8–99.5,97.1,1
+DummyClassifier,42,38.9,24.8–55.1,36.2,22

@@ -1,0 +1,44 @@
+name,api_class,preprocessing,grid,n_candidates,note
+DummyClassifier,DummyClassifier,brak,"model__strategy: most_frequent, stratified",2,Punkt odniesienia.
+LogisticRegression,LogisticRegression,StandardScaler,"model__C: 0.01, 0.1, 1, 10",4,Prosty model liniowy; punkt odniesienia dla modeli złożonych.
+RidgeClassifier,RidgeClassifier,StandardScaler,"model__alpha: 0.1, 1, 10, 100",4,Liniowy z regularyzacją L2; zastępuje RidgeClassifierCV.
+LinearSVC,LinearSVC,StandardScaler,"model__C: 0.01, 0.1, 1, 10",4,"Liniowa SVM (hinge, jeden-przeciw-reszcie)."
+Perceptron,Perceptron,StandardScaler,"model__penalty: None, l2, l1",3,Najprostszy klasyfikator liniowy uczony online.
+SGDClassifier,SGDClassifier,StandardScaler,"model__loss: hinge, log_loss; model__alpha: 0.0001, 0.01",4,Model liniowy uczony SGD; funkcja straty w siatce.
+PassiveAggressiveClassifier,PassiveAggressiveClassifier,StandardScaler,"model__C: 0.1, 1",2,Przestarzały w 1.8 (FutureWarning); zachowany dla kompletności.
+SVC (linear),SVC,StandardScaler,"model__C: 0.01, 0.1, 1, 10",4,SVC z jądrem liniowym.
+SVC (rbf),SVC,StandardScaler,"model__C: 0.1, 1, 10; model__gamma: scale, 0.01",6,SVC z jądrem RBF; także w eksperymencie skalowania.
+SVC (poly),SVC,StandardScaler,"model__C: 0.1, 1, 10; model__degree: 2, 3",6,SVC z jądrem wielomianowym.
+SVC (sigmoid),SVC,StandardScaler,"model__C: 0.1, 1, 10; model__gamma: scale, 0.01",6,SVC z jądrem sigmoidalnym.
+NuSVC (linear),NuSVC,StandardScaler,"model__nu: 0.1, 0.3, 0.5",3,Wariant SVM z parametrem nu zamiast C; jądro liniowe.
+NuSVC (rbf),NuSVC,StandardScaler,"model__nu: 0.1, 0.3, 0.5; model__gamma: scale, 0.01",6,Wariant SVM z parametrem nu zamiast C; jądro RBF.
+KNeighborsClassifier,KNeighborsClassifier,StandardScaler,"model__n_neighbors: 3, 5, 9; model__weights: uniform, distance",6,Model odległościowy; także w eksperymencie skalowania.
+RadiusNeighborsClassifier,RadiusNeighborsClassifier,StandardScaler,"model__radius: 2.5, 3.5, 5.0",3,Brak sąsiadów w promieniu: najczęstsza klasa treningowa.
+NearestCentroid,NearestCentroid,StandardScaler,"model__shrink_threshold: None, 0.2, 0.5",3,Najbliższy środek klasy; bardzo prosty model odległościowy.
+LinearDiscriminantAnalysis,LinearDiscriminantAnalysis,brak,"model__shrinkage: None, auto, 0.1, 0.5",4,Wspólna macierz kowariancji; wynik nie zależy od skali cech.
+QuadraticDiscriminantAnalysis,QuadraticDiscriminantAnalysis,StandardScaler,"model__reg_param: 0.0, 0.1, 0.5",3,Osobna kowariancja dla klasy; reg_param zależy od skali.
+GaussianNB,GaussianNB,brak,"model__var_smoothing: 1e-09, 1e-07, 1e-05",3,Niezależne cechy o rozkładzie normalnym w klasie.
+BernoulliNB,BernoulliNB,StandardScaler + binaryzacja (próg 0),"model__alpha: 0.1, 1.0",2,Cechy binaryzowane po standaryzacji; utrata informacji.
+MultinomialNB,MultinomialNB,MinMaxScaler(clip=True),"model__alpha: 0.1, 1.0",2,"MinMax [0, 1]; wariant dydaktyczny (model zliczeń)."
+ComplementNB,ComplementNB,MinMaxScaler(clip=True),"model__alpha: 0.1, 1.0",2,"MinMax [0, 1]; wariant dydaktyczny (model zliczeń)."
+CategoricalNB,CategoricalNB,KBinsDiscretizer (kwantyle),"prep__n_bins: 3, 5",2,Dyskretyzacja w Pipeline; wariant dydaktyczny.
+DecisionTreeClassifier,DecisionTreeClassifier,brak,"model__max_depth: 2, 4, None; model__min_samples_leaf: 1, 3",6,Pojedyncze drzewo; podziały progowe nie wymagają skalowania.
+ExtraTreeClassifier,ExtraTreeClassifier,brak,"model__max_depth: 4, None; model__min_samples_leaf: 1, 3",4,Pojedyncze drzewo z losowymi progami.
+RandomForestClassifier,RandomForestClassifier,brak,"model__max_depth: None, 5; model__min_samples_leaf: 1, 3",4,Bagging drzew z losowym podzbiorem cech.
+ExtraTreesClassifier,ExtraTreesClassifier,brak,"model__max_depth: None, 5; model__min_samples_leaf: 1, 3",4,Las drzew z losowymi progami.
+BaggingClassifier,BaggingClassifier,brak,"model__n_estimators: 10, 50; model__max_samples: 0.5, 1.0",4,Bagging drzew decyzyjnych (wszystkie cechy).
+AdaBoostClassifier,AdaBoostClassifier,brak,"model__n_estimators: 50, 100; model__learning_rate: 0.5, 1.0",4,Boosting pni decyzyjnych (drzewa głębokości 1).
+GradientBoostingClassifier,GradientBoostingClassifier,brak,"model__n_estimators: 50, 100; model__learning_rate: 0.05, 0.1",4,Boosting gradientowy drzew.
+HistGradientBoostingClassifier,HistGradientBoostingClassifier,brak,"model__learning_rate: 0.05, 0.1; model__min_samples_leaf: 5, 20",4,Boosting na histogramach cech; projektowany dla dużych zbiorów.
+StackingClassifier,StackingClassifier,StandardScaler w Pipeline modeli bazowych,"model__final_estimator__C: 0.1, 1, 10",3,"LogReg + KNN + RF, metamodel LogReg."
+VotingClassifier,VotingClassifier,StandardScaler w Pipeline modeli bazowych,"model__voting: hard, soft",2,LogReg + KNN + RF; głosowanie twarde i miękkie.
+OneVsRestClassifier,OneVsRestClassifier,StandardScaler,"model__estimator__C: 0.1, 1, 10",3,Jeden-przeciw-reszcie z regresją logistyczną.
+OneVsOneClassifier,OneVsOneClassifier,StandardScaler,"model__estimator__C: 0.1, 1, 10",3,Jeden-przeciw-jednemu z regresją logistyczną.
+OutputCodeClassifier,OutputCodeClassifier,StandardScaler,"model__code_size: 1.5, 2, 3",3,Kody korekcyjne (ECOC) z regresją logistyczną.
+CalibratedClassifierCV,CalibratedClassifierCV,StandardScaler w Pipeline wewnątrz kalibracji,"model__estimator__model__C: 0.1, 1, 10",3,Kalibracja LinearSVC (sigmoid).
+SelfTrainingClassifier,SelfTrainingClassifier,StandardScaler,"model__estimator__C: 0.1, 1, 10",3,Brak próbek bez etykiet; redukuje się do modelu bazowego.
+LabelPropagation,LabelPropagation,StandardScaler,"model__gamma: 0.01, 0.1, 1",3,Wszystkie etykiety dostępne; graf podobieństwa RBF.
+LabelSpreading,LabelSpreading,StandardScaler,"model__gamma: 0.01, 0.1, 1; model__alpha: 0.2, 0.5",6,Wszystkie etykiety dostępne; regularyzowana propagacja etykiet.
+GaussianProcessClassifier,GaussianProcessClassifier,StandardScaler,"model__kernel: 1**2 * RBF(length_scale=1), 1**2 * RBF(length_scale=3), 1**2 * RBF(length_scale=10)",3,Jądro RBF bez optymalizacji jądra; długość skali w siatce.
+MLPClassifier,MLPClassifier,StandardScaler,"model__hidden_layer_sizes: (20,), (50,); model__alpha: 0.0001, 0.1",4,Sieć z jedną warstwą ukrytą; solver lbfgs dla małych danych.
+Razem,,,,154,

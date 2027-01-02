@@ -1,0 +1,45 @@
+api_class,status,configs,reason
+AdaBoostClassifier,przetestowana,AdaBoostClassifier,Boosting pni decyzyjnych (drzewa głębokości 1).
+BaggingClassifier,przetestowana,BaggingClassifier,Bagging drzew decyzyjnych (wszystkie cechy).
+BernoulliNB,przetestowana,BernoulliNB,Cechy binaryzowane po standaryzacji; utrata informacji.
+CalibratedClassifierCV,przetestowana,CalibratedClassifierCV,Kalibracja LinearSVC (sigmoid).
+CategoricalNB,przetestowana,CategoricalNB,Dyskretyzacja w Pipeline; wariant dydaktyczny.
+ClassifierChain,poza rankingiem,,Zadanie wieloetykietowe; Wine ma jedną etykietę.
+ComplementNB,przetestowana,ComplementNB,"MinMax [0, 1]; wariant dydaktyczny (model zliczeń)."
+DecisionTreeClassifier,przetestowana,DecisionTreeClassifier,Pojedyncze drzewo; podziały progowe nie wymagają skalowania.
+DummyClassifier,przetestowana,DummyClassifier,Punkt odniesienia.
+ExtraTreeClassifier,przetestowana,ExtraTreeClassifier,Pojedyncze drzewo z losowymi progami.
+ExtraTreesClassifier,przetestowana,ExtraTreesClassifier,Las drzew z losowymi progami.
+FixedThresholdClassifier,poza rankingiem,,Próg klasyfikacji binarnej; Wine ma trzy klasy.
+GaussianNB,przetestowana,GaussianNB,Niezależne cechy o rozkładzie normalnym w klasie.
+GaussianProcessClassifier,przetestowana,GaussianProcessClassifier,Jądro RBF bez optymalizacji jądra; długość skali w siatce.
+GradientBoostingClassifier,przetestowana,GradientBoostingClassifier,Boosting gradientowy drzew.
+HistGradientBoostingClassifier,przetestowana,HistGradientBoostingClassifier,Boosting na histogramach cech; projektowany dla dużych zbiorów.
+KNeighborsClassifier,przetestowana,KNeighborsClassifier,Model odległościowy; także w eksperymencie skalowania.
+LabelPropagation,przetestowana,LabelPropagation,Wszystkie etykiety dostępne; graf podobieństwa RBF.
+LabelSpreading,przetestowana,LabelSpreading,Wszystkie etykiety dostępne; regularyzowana propagacja etykiet.
+LinearDiscriminantAnalysis,przetestowana,LinearDiscriminantAnalysis,Wspólna macierz kowariancji; wynik nie zależy od skali cech.
+LinearSVC,przetestowana,LinearSVC,"Liniowa SVM (hinge, jeden-przeciw-reszcie)."
+LogisticRegression,przetestowana,LogisticRegression,Prosty model liniowy; punkt odniesienia dla modeli złożonych.
+LogisticRegressionCV,poza rankingiem,,Wewnętrzny dobór C; odpowiednik Pipeline + GridSearchCV.
+MLPClassifier,przetestowana,MLPClassifier,Sieć z jedną warstwą ukrytą; solver lbfgs dla małych danych.
+MultiOutputClassifier,poza rankingiem,,Wiele zmiennych docelowych; Wine ma jedną.
+MultinomialNB,przetestowana,MultinomialNB,"MinMax [0, 1]; wariant dydaktyczny (model zliczeń)."
+NearestCentroid,przetestowana,NearestCentroid,Najbliższy środek klasy; bardzo prosty model odległościowy.
+NuSVC,przetestowana,"NuSVC (linear), NuSVC (rbf)",Wariant SVM z parametrem nu zamiast C; jądro liniowe. Wariant SVM z parametrem nu zamiast C; jądro RBF.
+OneVsOneClassifier,przetestowana,OneVsOneClassifier,Jeden-przeciw-jednemu z regresją logistyczną.
+OneVsRestClassifier,przetestowana,OneVsRestClassifier,Jeden-przeciw-reszcie z regresją logistyczną.
+OutputCodeClassifier,przetestowana,OutputCodeClassifier,Kody korekcyjne (ECOC) z regresją logistyczną.
+PassiveAggressiveClassifier,przetestowana,PassiveAggressiveClassifier,Przestarzały w 1.8 (FutureWarning); zachowany dla kompletności.
+Perceptron,przetestowana,Perceptron,Najprostszy klasyfikator liniowy uczony online.
+QuadraticDiscriminantAnalysis,przetestowana,QuadraticDiscriminantAnalysis,Osobna kowariancja dla klasy; reg_param zależy od skali.
+RadiusNeighborsClassifier,przetestowana,RadiusNeighborsClassifier,Brak sąsiadów w promieniu: najczęstsza klasa treningowa.
+RandomForestClassifier,przetestowana,RandomForestClassifier,Bagging drzew z losowym podzbiorem cech.
+RidgeClassifier,przetestowana,RidgeClassifier,Liniowy z regularyzacją L2; zastępuje RidgeClassifierCV.
+RidgeClassifierCV,poza rankingiem,,Wewnętrzny dobór alpha; odpowiednik Pipeline + GridSearchCV.
+SGDClassifier,przetestowana,SGDClassifier,Model liniowy uczony SGD; funkcja straty w siatce.
+SVC,przetestowana,"SVC (linear), SVC (rbf), SVC (poly), SVC (sigmoid)",SVC z jądrem liniowym. SVC z jądrem RBF; także w eksperymencie skalowania. SVC z jądrem wielomianowym. SVC z jądrem sigmoidalnym.
+SelfTrainingClassifier,przetestowana,SelfTrainingClassifier,Brak próbek bez etykiet; redukuje się do modelu bazowego.
+StackingClassifier,przetestowana,StackingClassifier,"LogReg + KNN + RF, metamodel LogReg."
+TunedThresholdClassifierCV,poza rankingiem,,Optymalizacja progu binarnego; Wine ma trzy klasy.
+VotingClassifier,przetestowana,VotingClassifier,LogReg + KNN + RF; głosowanie twarde i miękkie.

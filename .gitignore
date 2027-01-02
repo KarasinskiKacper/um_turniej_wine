@@ -1,7 +1,3 @@
 .idea
 tmp
 __pycache__
-
-# TODO remove
-tables
-figures

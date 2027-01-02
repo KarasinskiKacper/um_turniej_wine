@@ -1,0 +1,8 @@
+split,sample_id,y_true,y_pred,models
+test,130,2,1,SGDClassifier (1)
+test,134,2,1,"SGDClassifier (1), MLPClassifier (1), LogisticRegression (1)"
+oof,68,1,0,"SGDClassifier (2), Perceptron (1), LogisticRegression (1)"
+oof,68,1,2,"MLPClassifier (1), LogisticRegression (1)"
+oof,73,1,0,"GaussianProcessClassifier (2), OneVsOneClassifier (2), SGDClassifier (1), Perceptron (1), MLPClassifier (1), LogisticRegression (2)"
+oof,83,1,2,"GaussianProcessClassifier (2), OneVsOneClassifier (2), SGDClassifier (1), Perceptron (1), MLPClassifier (2), LogisticRegression (2)"
+oof,96,1,2,Perceptron (1)

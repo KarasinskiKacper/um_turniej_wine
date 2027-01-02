@@ -1,0 +1,13 @@
+config,class,precision,recall,f1,n_samples
+"GaussianProcessClassifier, OneVsOneClassifier, Perceptron",0,100.0,100.0,100.0,12
+"GaussianProcessClassifier, OneVsOneClassifier, Perceptron",1,100.0,100.0,100.0,14
+"GaussianProcessClassifier, OneVsOneClassifier, Perceptron",2,100.0,100.0,100.0,10
+SGDClassifier,0,100.0,100.0,100.0,12
+SGDClassifier,1,87.5,100.0,93.3,14
+SGDClassifier,2,100.0,80.0,88.9,10
+"MLPClassifier, LogisticRegression",0,100.0,100.0,100.0,12
+"MLPClassifier, LogisticRegression",1,93.3,100.0,96.6,14
+"MLPClassifier, LogisticRegression",2,100.0,90.0,94.7,10
+DummyClassifier,0,33.3,33.3,33.3,12
+DummyClassifier,1,47.1,57.1,51.6,14
+DummyClassifier,2,28.6,20.0,23.5,10

@@ -1,0 +1,43 @@
+config,accuracy_mean,precision_macro_mean,recall_macro_mean,f1_macro_mean,f1_macro_sd_pp
+GaussianProcessClassifier,98.6,98.6,98.9,98.7,1.7
+OneVsOneClassifier,98.6,98.6,98.9,98.7,1.7
+SGDClassifier,98.6,98.6,98.8,98.7,1.7
+Perceptron,98.6,98.5,98.9,98.6,1.8
+MLPClassifier,98.6,98.5,98.8,98.6,1.8
+CalibratedClassifierCV,98.6,98.5,98.8,98.6,1.8
+ExtraTreesClassifier,98.3,98.2,98.6,98.3,1.8
+RandomForestClassifier,98.3,98.2,98.6,98.3,1.8
+StackingClassifier,98.3,98.2,98.6,98.3,1.8
+NuSVC (rbf),98.2,98.4,98.4,98.3,1.8
+OneVsRestClassifier,98.2,98.2,98.5,98.3,1.8
+NuSVC (linear),98.2,98.2,98.5,98.3,1.8
+LinearDiscriminantAnalysis,98.3,98.1,98.6,98.3,1.9
+QuadraticDiscriminantAnalysis,98.2,98.3,98.4,98.2,2.5
+LogisticRegression,97.9,97.9,98.3,98.0,1.7
+SVC (poly),97.9,97.9,98.3,98.0,1.7
+SelfTrainingClassifier,97.9,97.9,98.3,98.0,1.7
+VotingClassifier,97.9,97.9,98.3,98.0,1.7
+SVC (linear),97.9,97.9,98.2,97.9,2.4
+LabelPropagation,97.5,97.7,98.0,97.7,2.1
+LabelSpreading,97.5,97.7,98.0,97.7,2.1
+OutputCodeClassifier,97.5,97.7,97.9,97.7,1.6
+CategoricalNB,97.5,97.6,97.9,97.6,2.3
+SVC (rbf),97.5,97.6,97.9,97.6,2.4
+LinearSVC,97.5,97.5,98.0,97.6,2.4
+PassiveAggressiveClassifier,97.5,97.4,97.9,97.5,2.4
+RidgeClassifier,97.5,97.4,97.9,97.5,2.4
+RadiusNeighborsClassifier,97.2,97.5,97.6,97.4,2.6
+NearestCentroid,96.5,96.5,97.0,96.6,2.4
+SVC (sigmoid),96.1,96.3,96.6,96.2,3.1
+GaussianNB,96.1,96.3,96.5,96.2,2.0
+KNeighborsClassifier,95.8,95.9,96.4,95.9,2.2
+HistGradientBoostingClassifier,95.8,96.1,96.1,95.9,2.8
+BaggingClassifier,95.4,95.6,95.9,95.6,3.3
+MultinomialNB,95.0,96.2,95.1,95.3,3.3
+AdaBoostClassifier,94.3,94.7,94.8,94.5,3.8
+BernoulliNB,91.9,92.1,92.7,92.1,4.7
+GradientBoostingClassifier,90.8,92.4,90.7,90.8,4.4
+DecisionTreeClassifier,89.8,90.3,90.5,90.0,5.4
+ComplementNB,89.1,89.9,90.6,89.3,3.0
+ExtraTreeClassifier,85.9,87.1,86.2,85.4,5.8
+DummyClassifier,33.5,30.3,31.1,30.3,10.4

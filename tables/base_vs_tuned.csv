@@ -1,0 +1,43 @@
+config,base_f1_macro,tuned_f1_macro,change_pp
+DummyClassifier,19.1,30.3,11.2
+BaggingClassifier,94.5,95.6,1.1
+Perceptron,98.2,98.6,0.4
+RadiusNeighborsClassifier,97.0,97.4,0.4
+SVC (poly),97.7,98.0,0.3
+KNeighborsClassifier,95.6,95.9,0.3
+ExtraTreeClassifier,85.1,85.4,0.3
+SGDClassifier,98.6,98.7,0.1
+LinearSVC,97.5,97.6,0.1
+GaussianProcessClassifier,98.7,98.7,0.0
+MLPClassifier,98.6,98.6,0.0
+CalibratedClassifierCV,98.6,98.6,0.0
+RandomForestClassifier,98.3,98.3,0.0
+StackingClassifier,98.3,98.3,0.0
+OneVsRestClassifier,98.3,98.3,0.0
+QuadraticDiscriminantAnalysis,98.3,98.2,0.0
+LogisticRegression,98.0,98.0,0.0
+SelfTrainingClassifier,98.0,98.0,0.0
+LabelPropagation,97.7,97.7,0.0
+LabelSpreading,97.7,97.7,0.0
+PassiveAggressiveClassifier,97.5,97.5,0.0
+NearestCentroid,96.6,96.6,0.0
+GaussianNB,96.2,96.2,0.0
+MultinomialNB,95.3,95.3,0.0
+ComplementNB,89.3,89.3,0.0
+OneVsOneClassifier,99.0,98.7,-0.3
+NuSVC (rbf),98.6,98.3,-0.3
+VotingClassifier,98.3,98.0,-0.3
+SVC (sigmoid),96.6,96.2,-0.3
+ExtraTreesClassifier,98.7,98.3,-0.4
+LinearDiscriminantAnalysis,98.6,98.3,-0.4
+CategoricalNB,98.0,97.6,-0.4
+RidgeClassifier,97.9,97.5,-0.4
+HistGradientBoostingClassifier,96.3,95.9,-0.4
+DecisionTreeClassifier,90.6,90.0,-0.6
+NuSVC (linear),99.0,98.3,-0.7
+SVC (linear),98.6,97.9,-0.7
+OutputCodeClassifier,98.3,97.7,-0.7
+BernoulliNB,92.8,92.1,-0.7
+SVC (rbf),98.9,97.6,-1.4
+AdaBoostClassifier,96.2,94.5,-1.7
+GradientBoostingClassifier,93.4,90.8,-2.6

@@ -1,0 +1,14 @@
+feature,q1,median,q3
+alcohol,12.37,13.01,13.56
+malic_acid,1.61,1.81,3.17
+ash,2.2,2.36,2.56
+alcalinity_of_ash,17.2,19.5,21.5
+magnesium,88.0,97.0,107.75
+total_phenols,1.7,2.34,2.8
+flavanoids,1.23,2.13,2.78
+nonflavanoid_phenols,0.27,0.34,0.43
+proanthocyanins,1.25,1.56,1.95
+color_intensity,3.06,4.64,6.18
+hue,0.78,0.96,1.09
+od280/od315_of_diluted_wines,1.97,2.78,3.16
+proline,496.25,673.5,981.25

@@ -1,0 +1,43 @@
+config,change_pp,change_sd_pp,n_better,n_same,n_worse,n_param_sets
+DummyClassifier,11.2,10.6,7,0,3,1
+BaggingClassifier,1.1,3.2,4,4,2,3
+Perceptron,0.4,1.2,1,9,0,2
+RadiusNeighborsClassifier,0.4,1.2,1,9,0,2
+SVC (poly),0.3,1.0,1,9,0,5
+KNeighborsClassifier,0.3,1.9,2,7,1,3
+ExtraTreeClassifier,0.3,1.0,1,9,0,2
+SGDClassifier,0.1,2.3,2,6,2,3
+LinearSVC,0.1,1.6,1,7,2,3
+GaussianProcessClassifier,0.0,0.0,0,10,0,2
+MLPClassifier,0.0,0.0,0,10,0,4
+CalibratedClassifierCV,0.0,0.0,0,10,0,2
+RandomForestClassifier,0.0,0.0,0,10,0,1
+StackingClassifier,0.0,0.0,0,10,0,2
+OneVsRestClassifier,0.0,0.1,0,9,1,3
+QuadraticDiscriminantAnalysis,0.0,2.4,2,6,2,2
+LogisticRegression,0.0,0.0,0,10,0,4
+SelfTrainingClassifier,0.0,0.0,0,10,0,3
+LabelPropagation,0.0,0.0,0,10,0,1
+LabelSpreading,0.0,0.0,0,10,0,2
+PassiveAggressiveClassifier,0.0,0.0,0,10,0,1
+NearestCentroid,0.0,0.0,0,10,0,2
+GaussianNB,0.0,0.0,0,10,0,3
+MultinomialNB,0.0,0.0,0,10,0,2
+ComplementNB,0.0,0.0,0,10,0,2
+OneVsOneClassifier,-0.3,1.0,0,9,1,3
+NuSVC (rbf),-0.3,1.0,0,9,1,5
+VotingClassifier,-0.3,1.1,0,9,1,1
+SVC (sigmoid),-0.3,3.4,3,4,3,5
+ExtraTreesClassifier,-0.4,1.1,0,9,1,2
+LinearDiscriminantAnalysis,-0.4,2.0,1,7,2,2
+CategoricalNB,-0.4,2.5,1,8,1,2
+RidgeClassifier,-0.4,1.2,0,9,1,3
+HistGradientBoostingClassifier,-0.4,1.1,0,9,1,3
+DecisionTreeClassifier,-0.6,2.6,1,7,2,3
+NuSVC (linear),-0.7,1.5,0,8,2,3
+SVC (linear),-0.7,2.2,1,6,3,3
+OutputCodeClassifier,-0.7,1.4,0,8,2,3
+BernoulliNB,-0.7,1.5,0,8,2,2
+SVC (rbf),-1.4,2.4,0,7,3,4
+AdaBoostClassifier,-1.7,3.4,0,6,4,3
+GradientBoostingClassifier,-2.6,5.2,1,6,3,2
