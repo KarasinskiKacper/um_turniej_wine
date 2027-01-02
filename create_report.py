@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
+from sklearn.metrics import confusion_matrix
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -302,6 +303,38 @@ def plot_scaling_effect(scaling, out_dir):
     plt.close(fig)
 
 
+def save_train_val_gap_table(ranking, out_dir):
+    table = pd.DataFrame({
+        "config": ranking["config"],
+        "train_f1_macro": 100 * ranking["train_f1_macro_mean"],
+        "val_f1_macro": 100 * ranking["f1_macro_mean"],
+    })
+    table["gap_pp"] = table["train_f1_macro"] - table["val_f1_macro"]
+    table = table.sort_values("gap_pp", ascending=False, kind="stable")
+    table.round(1).to_csv(out_dir / "train_val_gap.csv", index=False)
+
+
+def plot_confusion_matrix(predictions, out_path):
+    counts = confusion_matrix(predictions["y_true"], predictions["y_pred"])
+    row_share = counts / counts.sum(axis=1, keepdims=True)  # diagonal = recall of each class
+    classes = range(len(counts))
+
+    fig, ax = plt.subplots(figsize=(4.5, 4))
+    ax.imshow(row_share, cmap="Blues", vmin=0, vmax=1)
+    for i in classes:
+        for j in classes:
+            ax.text(j, i, f"{counts[i, j]}\n({row_share[i, j]:.1%})", ha="center", va="center",
+                    color="white" if row_share[i, j] > 0.5 else "black")
+
+    ax.set_xticks(classes)
+    ax.set_yticks(classes, [f"{c}\n(n = {n})" for c, n in zip(classes, counts.sum(axis=1))])
+    ax.grid(False)
+    ax.set_xlabel("Klasa przewidziana")
+    ax.set_ylabel("Klasa prawdziwa", labelpad=8)
+    fig.savefig(out_path)
+    plt.close(fig)
+
+
 def main():
     TABLES_DIR.mkdir(exist_ok=True)
     FIGURES_DIR.mkdir(exist_ok=True)
@@ -337,6 +370,13 @@ def main():
 
     final_params = pd.read_csv(RESULTS_DIR / "final_params.csv")
     save_final_params_table(final_params, ranking, TABLES_DIR)
+
+    save_train_val_gap_table(ranking, TABLES_DIR)
+
+    predictions = pd.read_csv(RESULTS_DIR / "predictions.csv")
+    winner = predictions[predictions["config"] == ranking["config"].iloc[0]]
+    plot_confusion_matrix(winner[winner["split"] == "oof"], FIGURES_DIR / "confusion_oof.png")
+    plot_confusion_matrix(winner[winner["split"] == "test"], FIGURES_DIR / "confusion_test.png")
 
 
 if __name__ == "__main__":
