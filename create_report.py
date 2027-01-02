@@ -17,12 +17,14 @@ FIGURES_DIR = Path("figures")
 
 # No titles inside figures - number and caption are added in the report
 PLOT_STYLE = {
-    "figure.figsize": (7, 4.5),
-    "savefig.dpi": 200,
+    "figure.figsize": (5.2, 3.4),
+    "figure.constrained_layout.use": True,
+    "savefig.dpi": 300,
     "savefig.bbox": "tight",
-    "font.size": 11,
-    "axes.labelsize": 11,
-    "legend.fontsize": 10,
+    "savefig.pad_inches": 0.03,
+    "font.size": 10,
+    "axes.labelsize": 10,
+    "legend.fontsize": 9,
     "axes.grid": True,
     "axes.axisbelow": True,
     "grid.alpha": 0.3,
@@ -31,6 +33,7 @@ PLOT_STYLE = {
 }
 # Shared by all per-class plots; differs from the dev/test colors (tab:blue, tab:orange)
 CLASS_COLORS = ["tab:green", "tab:red", "tab:purple"]
+CLASS_MARKERS = ["o", "s", "^"]
 
 
 def load_dev_data():
@@ -68,6 +71,7 @@ def plot_class_distribution(data_stats, out_dir):
     ax.set_xticks(classes, [item.removeprefix("class_") for item in counts.index])
     ax.set_xlabel("Klasa (odmiana winorośli)")
     ax.set_ylabel("Liczba próbek")
+    ax.margins(y=0.1)
     ax.legend()
     fig.savefig(out_dir / "class_distribution.png")
     plt.close(fig)
@@ -75,41 +79,43 @@ def plot_class_distribution(data_stats, out_dir):
 
 def plot_feature_boxplots(X_dev, y_dev, out_dir):
     classes = np.unique(y_dev)
-    fig, axes = plt.subplots(5, 3, figsize=(9, 12))
+    fig, axes = plt.subplots(4, 4, figsize=(6.3, 6.3))
 
     for ax, feature in zip(axes.flat, X_dev.columns):
         boxes = ax.boxplot([X_dev.loc[y_dev == c, feature] for c in classes], tick_labels=classes,
-                           patch_artist=True, medianprops={"color": "black"})
+                           patch_artist=True, medianprops={"color": "black"}, flierprops={"markersize": 3})
         for patch, color in zip(boxes["boxes"], CLASS_COLORS):
             patch.set_facecolor(color)
             patch.set_alpha(0.6)
-        ax.set_title(feature, fontsize=10)
+        ax.set_title(feature.replace("_of_diluted", "_of_\ndiluted"), fontsize=8)
+        ax.tick_params(labelsize=8)
         ax.xaxis.grid(False)
 
     for ax in axes.flat[len(X_dev.columns):]:
         ax.set_visible(False)
 
-    fig.supxlabel("Klasa (odmiana winorośli)")
-    fig.supylabel("Wartość cechy (jednostki oryginalne)")
-    fig.tight_layout()
+    fig.supxlabel("Klasa", fontsize=10)
+    fig.supylabel("Wartość cechy", fontsize=10)
     fig.savefig(out_dir / "feature_boxplots.png")
     plt.close(fig)
 
 
 def plot_correlation_heatmap(corr, out_dir):
     n = len(corr)
-    fig, ax = plt.subplots(figsize=(9, 8))
+    fig, ax = plt.subplots(figsize=(6.3, 6.6))
     image = ax.imshow(corr, cmap="RdBu_r", vmin=-1, vmax=1)
     for i in range(n):
         for j in range(n):
             r = corr.iat[i, j]
-            ax.text(j, i, f"{r:.2f}", ha="center", va="center", fontsize=7,
+            ax.text(j, i, f"{r:.2f}", ha="center", va="center", fontsize=7.5,
                     color="white" if abs(r) > 0.6 else "black")
 
-    ax.set_xticks(range(n), corr.columns, rotation=45, ha="right")
-    ax.set_yticks(range(n), corr.columns)
+    labels = [feature.replace("_of_diluted", "_of_\ndiluted") for feature in corr.columns]
+    ax.set_xticks(range(n), labels, rotation=45, ha="right", rotation_mode="anchor", fontsize=8)
+    ax.set_yticks(range(n), labels, fontsize=8)
+    ax.set_xlabel("Cecha")
+    ax.set_ylabel("Cecha")
     ax.grid(False)
-    fig.colorbar(image, ax=ax, shrink=0.8, label="Współczynnik korelacji Pearsona")
     fig.savefig(out_dir / "correlation_heatmap.png")
     plt.close(fig)
 
@@ -128,10 +134,10 @@ def save_pca_outputs(X_dev, y_dev, figures_dir, tables_dir):
     scores = pca.fit_transform(X_dev)
     ratio = pca[-1].explained_variance_ratio_
 
-    fig, ax = plt.subplots(figsize=(7, 5.5))
-    for c, color in zip(np.unique(y_dev), CLASS_COLORS):
+    fig, ax = plt.subplots(figsize=(5.2, 4.1))
+    for c, color, marker in zip(np.unique(y_dev), CLASS_COLORS, CLASS_MARKERS):
         is_class = y_dev == c
-        ax.scatter(scores[is_class, 0], scores[is_class, 1], color=color, alpha=0.75,
+        ax.scatter(scores[is_class, 0], scores[is_class, 1], color=color, marker=marker, alpha=0.75,
                    edgecolor="white", linewidth=0.5, label=f"klasa {c} (n = {is_class.sum()})")
     ax.set_xlabel(f"PC1 ({ratio[0]:.1%} wariancji)")
     ax.set_ylabel(f"PC2 ({ratio[1]:.1%} wariancji)")
@@ -181,7 +187,7 @@ def plot_cv_ranking(ranking, out_dir):
     visible = mean > x_min  # DummyClassifier is far off the scale - annotated instead of squashing the other models
     finalist = ranking["test_role"].notna()
 
-    fig, ax = plt.subplots(figsize=(7, 8.5))
+    fig, ax = plt.subplots(figsize=(6.3, 8))
     for rows, color, label in [(visible & finalist, "tab:blue", "wybrany do oceny na teście"),
                                (visible & ~finalist, "gray", "pozostałe konfiguracje")]:
         ax.errorbar(mean[rows], ranking["rank"][rows], xerr=sd[rows], fmt="o", color=color, markersize=5,
@@ -209,7 +215,7 @@ def plot_test_results(test_results, out_dir):
     y_pos = np.arange(len(test_results))  # rows are already in the frozen CV rank order
     height = 0.38
 
-    fig, ax = plt.subplots(figsize=(7, 5))
+    fig, ax = plt.subplots(figsize=(6.3, 4.2))
     accuracy, f1 = 100 * test_results["accuracy"], 100 * test_results["f1_macro"]
     bars = ax.barh(y_pos - height / 2, accuracy, height, color="#1b6e7a", label="accuracy")
     ax.bar_label(bars, [f"{v:.1f} (błędy: {n})" for v, n in zip(accuracy, test_results["n_errors"])],
@@ -275,7 +281,7 @@ def save_final_params_table(final_params, ranking, out_dir):
 
 def plot_scaling_effect(scaling, out_dir):
     models = scaling["model"].unique()
-    fig, axes = plt.subplots(1, len(models), figsize=(7, 3.8), sharey=True)
+    fig, axes = plt.subplots(1, len(models), figsize=(6.3, 3.5), sharey=True)
 
     for ax, model in zip(axes, models):
         f1 = 100 * scaling[scaling["model"] == model].pivot(
@@ -295,10 +301,9 @@ def plot_scaling_effect(scaling, out_dir):
 
     axes[0].set_ylim(0, 103)
     axes[0].set_ylabel("F1 macro w zewnętrznej CV [%]")
-    fig.supxlabel("StandardScaler", fontsize=11, y=0.05)
-    fig.tight_layout()
+    fig.supxlabel("StandardScaler", fontsize=10)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=2)
+    fig.legend(handles, labels, loc="outside upper center", ncols=2)
     fig.savefig(out_dir / "scaling_effect.png")
     plt.close(fig)
 
@@ -319,7 +324,7 @@ def plot_confusion_matrix(predictions, out_path):
     row_share = counts / counts.sum(axis=1, keepdims=True)  # diagonal = recall of each class
     classes = range(len(counts))
 
-    fig, ax = plt.subplots(figsize=(4.5, 4))
+    fig, ax = plt.subplots(figsize=(3.6, 3.2))
     ax.imshow(row_share, cmap="Blues", vmin=0, vmax=1)
     for i in classes:
         for j in classes:
