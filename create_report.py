@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -227,6 +228,80 @@ def plot_test_results(test_results, out_dir):
     plt.close(fig)
 
 
+def save_tuning_tables(folds, ranking, out_dir):
+    table = pd.DataFrame({
+        "config": ranking["config"],
+        "base_f1_macro": 100 * ranking["base_f1_macro_mean"],
+        "tuned_f1_macro": 100 * ranking["f1_macro_mean"],
+    })
+    table["change_pp"] = table["tuned_f1_macro"] - table["base_f1_macro"]
+    table = table.round(1).sort_values("change_pp", ascending=False, kind="stable")
+    table["change_pp"] += 0.0  # turns -0.0 into 0.0
+    table.to_csv(out_dir / "base_vs_tuned.csv", index=False)
+
+    # Base and tuned model were evaluated on the same outer split, so they can be compared split by split
+    folds = folds.assign(change_pp=(100 * (folds["f1_macro"] - folds["base_f1_macro"])).round(6))
+    grouped = folds.groupby("config")
+    details = pd.DataFrame({
+        "change_sd_pp": grouped["change_pp"].std(ddof=1).round(1),
+        "n_better": grouped["change_pp"].agg(lambda change: (change > 0).sum()),
+        "n_same": grouped["change_pp"].agg(lambda change: (change == 0).sum()),
+        "n_worse": grouped["change_pp"].agg(lambda change: (change < 0).sum()),
+        "n_param_sets": grouped["best_params"].nunique(),
+    })
+    table[["config", "change_pp"]].merge(details, on="config").to_csv(out_dir / "tuning_details.csv", index=False)
+
+
+def save_scaling_table(scaling, out_dir):
+    f1 = 100 * scaling.pivot_table(index="model", columns="scaled", values="f1_macro", aggfunc="mean", sort=False)
+    pd.DataFrame({
+        "model": f1.index,
+        "f1_unscaled": f1[False].to_numpy(),
+        "f1_scaled": f1[True].to_numpy(),
+        "change_pp": (f1[True] - f1[False]).to_numpy(),
+    }).round(1).to_csv(out_dir / "scaling.csv", index=False)
+
+
+def save_final_params_table(final_params, ranking, out_dir):
+    def readable(best_params):
+        # "model__C" -> "C": the first part is only the name of the Pipeline step
+        return ", ".join(f"{key.split('__', 1)[1]}={value}" for key, value in json.loads(best_params).items())
+
+    table = ranking[["config"]].merge(final_params, on="config")  # CV rank order, as in the other tables
+    table["best_params"] = table["best_params"].map(readable)
+    table[["config", "best_params", "fit_ms", "predict_ms"]].round(1).to_csv(out_dir / "final_params.csv", index=False)
+
+
+def plot_scaling_effect(scaling, out_dir):
+    models = scaling["model"].unique()
+    fig, axes = plt.subplots(1, len(models), figsize=(7, 3.8), sharey=True)
+
+    for ax, model in zip(axes, models):
+        f1 = 100 * scaling[scaling["model"] == model].pivot(
+            index=["repeat", "fold"], columns="scaled", values="f1_macro")
+        for i, (_, split) in enumerate(f1.iterrows()):
+            ax.plot([0, 1], split, color="gray", alpha=0.5, linewidth=1,
+                    label="pojedynczy podział" if i == 0 else None)
+        mean = f1.mean()
+        ax.plot([0, 1], mean, color="tab:blue", linewidth=2.5, marker="o", label="średnia z 10 podziałów")
+        for x, side, align in [(0, -7, "right"), (1, 7, "left")]:
+            ax.annotate(f"{mean.iloc[x]:.1f}", (x, mean.iloc[x]), xytext=(side, 0), textcoords="offset points",
+                        ha=align, va="center", fontsize=9)
+        ax.set_title(model.replace(" (", "\n("), fontsize=9)
+        ax.set_xticks([0, 1], ["bez", "ze"])
+        ax.set_xlim(-1, 2)  # room for the labels
+        ax.xaxis.grid(False)
+
+    axes[0].set_ylim(0, 103)
+    axes[0].set_ylabel("F1 macro w zewnętrznej CV [%]")
+    fig.supxlabel("StandardScaler", fontsize=11, y=0.05)
+    fig.tight_layout()
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 1), ncols=2)
+    fig.savefig(out_dir / "scaling_effect.png")
+    plt.close(fig)
+
+
 def main():
     TABLES_DIR.mkdir(exist_ok=True)
     FIGURES_DIR.mkdir(exist_ok=True)
@@ -252,6 +327,16 @@ def main():
     save_result_tables(ranking, test_results, TABLES_DIR)
     plot_cv_ranking(ranking, FIGURES_DIR)
     plot_test_results(test_results, FIGURES_DIR)
+
+    folds = pd.read_csv(RESULTS_DIR / "folds.csv")
+    save_tuning_tables(folds, ranking, TABLES_DIR)
+
+    scaling = pd.read_csv(RESULTS_DIR / "scaling.csv")
+    save_scaling_table(scaling, TABLES_DIR)
+    plot_scaling_effect(scaling, FIGURES_DIR)
+
+    final_params = pd.read_csv(RESULTS_DIR / "final_params.csv")
+    save_final_params_table(final_params, ranking, TABLES_DIR)
 
 
 if __name__ == "__main__":
